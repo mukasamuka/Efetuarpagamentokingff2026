@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>King FF — Auxílio de Mira</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Exo+2:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+<!-- ════ FIREBASE — cole suas credenciais aqui ════ -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+  import { getFirestore, collection, addDoc, doc, onSnapshot, serverTimestamp }
+    from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+  // ⬇️ SUBSTITUA pelos seus dados do Firebase Console
+  const firebaseConfig = {
+    apiKey:            "AIzaSyCJIu5GGTHY3ks9QPTPg2WjodIdxnOeIL0",
+    authDomain:        "king-ff-f5643.firebaseapp.com",
+    projectId:         "king-ff-f5643",
+    storageBucket:     "king-ff-f5643.firebasestorage.app",
+    messagingSenderId: "607679022839",
+    appId:             "1:607679022839:web:3e232295dd23f0033d35f2",
+    measurementId:     "G-4D6S53FD36"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db  = getFirestore(app);
+
+  window._db              = db;
+  window._collection      = collection;
+  window._addDoc          = addDoc;
+  window._doc             = doc;
+  window._onSnapshot      = onSnapshot;
+  window._serverTimestamp = serverTimestamp;
+</script>
+<!-- ════════════════════════════════════════════ -->
+
+<style>
+:root {
+  --red: #e8001a; --red-soft: rgba(232,0,26,0.15); --bg: #050508;
+  --surface: #0d0d12; --surface2: #12121a; --surface3: #1a1a26;
+  --border: rgba(232,0,26,0.2); --text: #f0f0f8; --muted: #7070a0;
+  --accent: #ff334d; --green: #00e676;
+  --green-soft: rgba(0,230,118,0.12); --green-border: rgba(0,230,118,0.25);
+}
+*,*::before,*::after{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:'Exo 2',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(232,0,26,0.04) 1px,transparent 1px),linear-gradient(90deg,rgba(232,0,26,0.04) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0}
+body::after{content:'';position:fixed;inset:0;background:radial-gradient(ellipse at 50% 0%,rgba(232,0,26,0.08) 0%,transparent 65%);pointer-events:none;z-index:0}
+.wrapper{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:30px 16px 60px;gap:20px}
+.badge-top{display:flex;align-items:center;gap:8px;background:var(--red-soft);border:1px solid var(--border);border-radius:100px;padding:6px 18px;font-family:'Rajdhani',sans-serif;font-size:11px;font-weight:700;letter-spacing:0.22em;text-transform:uppercase;color:var(--red)}
+.badge-dot{width:6px;height:6px;border-radius:50%;background:var(--red);box-shadow:0 0 8px var(--red);animation:blink 1.5s ease-in-out infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0.3}}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:24px;padding:28px 24px;width:100%;max-width:380px;position:relative;overflow:hidden}
+.card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--red),transparent);opacity:0.8}
+.header{text-align:center;margin-bottom:26px}
+h1{font-family:'Rajdhani',sans-serif;font-size:32px;font-weight:700;letter-spacing:0.06em;margin:0 0 4px;background:linear-gradient(135deg,#fff 30%,var(--red) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.subtitle{font-size:12px;color:var(--muted);letter-spacing:0.04em}
+.produto-box{background:var(--surface2);border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:20px;display:flex;align-items:center;gap:14px}
+.produto-icon{width:48px;height:48px;border-radius:12px;background:var(--red-soft);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0}
+.produto-info{flex:1}
+.produto-nome{font-family:'Rajdhani',sans-serif;font-size:16px;font-weight:700;letter-spacing:0.05em;color:var(--text);margin:0 0 2px}
+.produto-desc{font-size:11px;color:var(--muted)}
+.produto-preco{font-family:'Rajdhani',sans-serif;font-size:22px;font-weight:700;color:var(--green);white-space:nowrap}
+.field-wrap{position:relative;margin-bottom:14px}
+.field-label{font-size:10px;font-weight:600;letter-spacing:0.14em;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:6px}
+input{width:100%;padding:13px 16px;background:var(--surface2);border:1px solid var(--border);border-radius:12px;color:var(--text);font-family:'Exo 2',sans-serif;font-size:14px;outline:none;transition:border-color 0.2s,box-shadow 0.2s}
+input::placeholder{color:var(--muted);font-size:13px}
+input:focus{border-color:var(--red);box-shadow:0 0 0 3px rgba(232,0,26,0.12)}
+.resumo{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:14px 16px;margin-bottom:18px}
+.resumo-row{display:flex;justify-content:space-between;align-items:center;padding:5px 0;font-size:13px}
+.resumo-row:not(:last-child){border-bottom:1px solid rgba(255,255,255,0.04)}
+.resumo-label{color:var(--muted)}
+.resumo-val{font-family:'Rajdhani',sans-serif;font-size:16px;font-weight:700}
+.resumo-val.verde{color:var(--green)}
+.btn-primary{width:100%;padding:15px;border:none;border-radius:12px;font-family:'Rajdhani',sans-serif;font-size:17px;font-weight:700;letter-spacing:0.1em;cursor:pointer;text-transform:uppercase;background:linear-gradient(135deg,#c0001a,var(--red) 50%,#ff334d);color:white;transition:opacity 0.2s,transform 0.15s,box-shadow 0.2s;box-shadow:0 4px 20px rgba(232,0,26,0.35);position:relative;overflow:hidden}
+.btn-primary:hover{opacity:0.9;transform:translateY(-1px)}
+.btn-primary:active{transform:translateY(1px)}
+.btn-copy{width:100%;padding:13px;border:1px solid var(--border);border-radius:12px;background:var(--surface2);color:var(--text);font-family:'Rajdhani',sans-serif;font-size:15px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;cursor:pointer;transition:background 0.2s,border-color 0.2s,transform 0.15s;margin-top:10px}
+.btn-copy.copied{border-color:var(--green);color:var(--green)}
+.erro{font-size:12px;color:#ffcc00;margin-bottom:10px;min-height:16px}
+.modal-overlay{position:fixed;inset:0;z-index:100;background:rgba(5,5,8,0.92);backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;padding:20px}
+.modal-overlay.active{display:flex}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:24px;padding:28px 24px;width:100%;max-width:360px;position:relative;overflow:hidden;animation:fadeUp 0.3s ease}
+.modal::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--red),transparent)}
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+.modal-title{font-family:'Rajdhani',sans-serif;font-size:20px;font-weight:700;letter-spacing:0.06em;text-align:center;margin:0 0 6px;background:linear-gradient(135deg,#fff 30%,var(--red) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.modal-sub{font-size:12px;color:var(--muted);text-align:center;margin-bottom:20px}
+.qr-wrap{display:flex;flex-direction:column;align-items:center;gap:14px;margin-bottom:18px}
+#qrcode{background:white;padding:12px;border-radius:14px;box-shadow:0 0 30px rgba(232,0,26,0.25)}
+#qrcode canvas,#qrcode img{display:block}
+.qr-valor{font-family:'Rajdhani',sans-serif;font-size:28px;font-weight:700;color:var(--green);letter-spacing:0.04em}
+.qr-instrucao{font-size:12px;color:var(--muted);text-align:center;line-height:1.6}
+.pix-box{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+.pix-label{font-size:10px;font-weight:600;letter-spacing:0.14em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.pix-codigo{font-family:'Rajdhani',sans-serif;font-size:12px;color:var(--accent);word-break:break-all;line-height:1.5;user-select:all}
+.timer-box{display:flex;align-items:center;justify-content:center;gap:8px;background:rgba(255,204,0,0.08);border:1px solid rgba(255,204,0,0.2);border-radius:10px;padding:10px;margin-bottom:16px}
+.timer-text{font-size:12px;color:#ffcc00;font-weight:600}
+#countdown{font-family:'Rajdhani',sans-serif;font-size:15px;font-weight:700}
+.btn-verificar{width:100%;padding:14px;border:none;border-radius:12px;font-family:'Rajdhani',sans-serif;font-size:16px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;cursor:pointer;background:linear-gradient(135deg,#007a40,var(--green) 60%);color:#050508;box-shadow:0 4px 20px rgba(0,230,118,0.3);transition:opacity 0.2s,transform 0.15s;margin-top:6px}
+.btn-verificar:hover{opacity:0.9;transform:translateY(-1px)}
+.btn-fechar{width:100%;padding:12px;border:1px solid var(--border);border-radius:12px;background:transparent;color:var(--muted);font-family:'Rajdhani',sans-serif;font-size:13px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;cursor:pointer;margin-top:8px;transition:color 0.2s}
+.btn-fechar:hover{color:var(--red)}
+.sucesso-overlay{position:fixed;inset:0;z-index:200;background:rgba(5,5,8,0.95);backdrop-filter:blur(12px);display:none;align-items:center;justify-content:center;padding:20px}
+.sucesso-overlay.active{display:flex}
+.sucesso-card{background:var(--surface);border:1px solid var(--green-border);border-radius:24px;padding:36px 24px;width:100%;max-width:360px;text-align:center;animation:fadeUp 0.4s ease;position:relative;overflow:hidden}
+.sucesso-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--green),transparent)}
+.sucesso-icon{width:72px;height:72px;border-radius:50%;background:var(--green-soft);border:2px solid var(--green-border);display:flex;align-items:center;justify-content:center;font-size:32px;margin:0 auto 18px;box-shadow:0 0 30px rgba(0,230,118,0.2)}
+.sucesso-titulo{font-family:'Rajdhani',sans-serif;font-size:24px;font-weight:700;letter-spacing:0.05em;color:var(--green);margin-bottom:10px}
+.sucesso-msg{font-size:13px;color:var(--muted);line-height:1.7;margin-bottom:20px}
+.sucesso-email{background:var(--surface2);border:1px solid var(--green-border);border-radius:10px;padding:10px 14px;font-family:'Rajdhani',sans-serif;font-size:14px;color:var(--green);margin-bottom:20px;word-break:break-all}
+.sucesso-nota{font-size:11px;color:var(--muted);line-height:1.6;background:var(--surface2);border-radius:10px;padding:10px 14px}
+.loading-overlay{position:fixed;inset:0;z-index:300;background:rgba(5,5,8,0.92);backdrop-filter:blur(8px);display:none;flex-direction:column;align-items:center;justify-content:center;gap:20px}
+.loading-overlay.active{display:flex}
+.loading-spinner{width:48px;height:48px;border-radius:50%;border:3px solid var(--surface3);border-top-color:var(--red);animation:spin 0.8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-txt{font-family:'Rajdhani',sans-serif;font-size:14px;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted)}
+.steps{display:flex;flex-direction:column;gap:8px;margin-bottom:18px}
+.step{display:flex;align-items:flex-start;gap:10px;font-size:12px;color:var(--muted);line-height:1.5}
+.step-num{width:20px;height:20px;border-radius:50%;background:var(--red-soft);border:1px solid var(--border);font-family:'Rajdhani',sans-serif;font-size:11px;font-weight:700;color:var(--red);display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
+</style>
+</head>
+<body>
+
+<div class="wrapper">
+  <div class="badge-top"><div class="badge-dot"></div>King FF — Loja Oficial</div>
+  <div class="card">
+    <div class="header">
+      <h1>🎯 AUXÍLIO DE MIRA</h1>
+      <div class="subtitle">by King FF · Free Fire · Produto Digital</div>
+    </div>
+    <div class="produto-box">
+      <div class="produto-icon">🎯</div>
+      <div class="produto-info">
+        <div class="produto-nome">Auxílio de Mira</div>
+        <div class="produto-desc">Gerador FALL90HZ · Entrega por e-mail</div>
+      </div>
+      <div class="produto-preco">R$ 25,00</div>
+    </div>
+    <div class="field-wrap">
+      <label class="field-label" for="nome">👤 Seu Nome Completo</label>
+      <input type="text" id="nome" placeholder="Ex: João Silva" autocomplete="name">
+    </div>
+    <div class="field-wrap">
+      <label class="field-label" for="gmail">📧 Seu Gmail (receberá o produto aqui)</label>
+      <input type="email" id="gmail" placeholder="seuemail@gmail.com" autocomplete="email">
+    </div>
+    <div class="field-wrap">
+      <label class="field-label" for="telefone">📱 Número de Telefone (WhatsApp)</label>
+      <input type="tel" id="telefone" placeholder="(11) 99999-9999" autocomplete="tel">
+    </div>
+    <div class="erro" id="erro"></div>
+    <div class="resumo">
+      <div class="resumo-row"><span class="resumo-label">Produto</span><span class="resumo-val">Auxílio de Mira</span></div>
+      <div class="resumo-row"><span class="resumo-label">Entrega</span><span class="resumo-val">E-mail (automático)</span></div>
+      <div class="resumo-row"><span class="resumo-label">Total</span><span class="resumo-val verde">R$ 25,00</span></div>
+    </div>
+    <button class="btn-primary" onclick="abrirPagamento()">💳 GERAR PAGAMENTO PIX</button>
+  </div>
+</div>
+
+<!-- MODAL PAGAMENTO -->
+<div class="modal-overlay" id="modalPagamento">
+  <div class="modal">
+    <div class="modal-title">📲 Pague via Pix</div>
+    <div class="modal-sub" id="modal-comprador">Pagamento de R$ 25,00</div>
+    <div class="timer-box">
+      <span>⏱️</span>
+      <span class="timer-text">Expira em: <span id="countdown">30:00</span></span>
+    </div>
+    <div class="qr-wrap">
+      <div id="qrcode"></div>
+      <div class="qr-valor">R$ 25,00</div>
+      <div class="qr-instrucao">Abra o app do seu banco, escolha <b>Pix</b> e escaneie o QR Code acima, ou use o Pix Copia e Cola abaixo.</div>
+    </div>
+    <div class="pix-box">
+      <div class="pix-label">🔑 Pix Copia e Cola (Chave)</div>
+      <div class="pix-codigo" id="pixChave">samumuka101055@gmail.com</div>
+    </div>
+    <div class="steps">
+      <div class="step"><div class="step-num">1</div><span>Abra o app do seu banco e vá em <b>Pix → Pagar</b></span></div>
+      <div class="step"><div class="step-num">2</div><span>Escaneie o QR Code ou cole a chave Pix acima</span></div>
+      <div class="step"><div class="step-num">3</div><span>Confirme o valor de <b>R$ 25,00</b> e finalize</span></div>
+      <div class="step"><div class="step-num">4</div><span>Clique em <b>"Já Efetuei o Pagamento"</b> abaixo</span></div>
+    </div>
+    <button class="btn-copy" id="btnCopy" onclick="copiarChave()">📋 Copiar Chave Pix</button>
+    <button class="btn-verificar" onclick="verificarPagamento()">✅ Já Efetuei o Pagamento</button>
+    <button class="btn-fechar" onclick="fecharModal()">Cancelar</button>
+  </div>
+</div>
+
+<!-- MODAL AGUARDO -->
+<div class="sucesso-overlay" id="modalAguardo" style="z-index:150;">
+  <div class="sucesso-card" style="border-color:rgba(255,204,0,0.3);">
+    <div class="sucesso-icon" style="background:rgba(255,204,0,0.1);border-color:rgba(255,204,0,0.3);font-size:36px;">⏳</div>
+    <div class="sucesso-titulo" style="color:#ffcc00;">AGUARDANDO CONFIRMAÇÃO</div>
+    <div class="sucesso-msg">
+      Seu pedido foi recebido! Estamos verificando o pagamento.<br><br>
+      Assim que confirmado, esta tela será atualizada automaticamente.
+    </div>
+    <div class="sucesso-nota">💬 Caso precise de ajuda, entre em contato pelo WhatsApp com o comprovante do Pix.</div>
+  </div>
+</div>
+
+<!-- MODAL SUCESSO -->
+<div class="sucesso-overlay" id="modalSucesso">
+  <div class="sucesso-card">
+    <div class="sucesso-icon">✅</div>
+    <div class="sucesso-titulo">PAGAMENTO CONFIRMADO!</div>
+    <div class="sucesso-msg">Verifique seu Gmail de Compra!</div>
+    <div class="sucesso-email" id="emailConfirmado">—</div>
+    <div class="sucesso-nota">
+      📧 Verifique sua caixa de entrada e também a pasta <b>SPAM / Promoções</b>.<br><br>
+      💬 Caso não receba em até <b>10 minutos</b>, entre em contato pelo WhatsApp com o comprovante.
+    </div>
+    <br>
+    <button class="btn-primary" onclick="location.reload()">🔄 Nova Compra</button>
+  </div>
+</div>
+
+<!-- LOADING -->
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="loading-spinner"></div>
+  <div class="loading-txt">Aguardando confirmação...</div>
+</div>
+
+<script>
+const PIX_CHAVE='samumuka101055@gmail.com',PIX_NOME='King FF',PIX_CIDADE='SAO PAULO',VALOR='25.00',VALOR_DISPLAY='R$ 25,00';
+let timerInterval=null,tempoRestante=30*60,nomeComprador='',gmailComprador='',telComprador='',qrGerado=false;
+
+function validarEmail(e){return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)}
+function validarTel(t){return t.replace(/\D/g,'').length>=10}
+
+document.getElementById('telefone').addEventListener('input',function(){
+  let v=this.value.replace(/\D/g,'');
+  if(v.length<=10)v=v.replace(/(\d{2})(\d{4})(\d{0,4})/,'($1) $2-$3');
+  else v=v.replace(/(\d{2})(\d{5})(\d{0,4})/,'($1) $2-$3');
+  this.value=v;
+});
+
+function gerarPixPayload(chave,nome,cidade,valor,txid){
+  function tlv(id,val){return id+String(val.length).padStart(2,'0')+val}
+  const mai=tlv('26',tlv('00','BR.GOV.BCB.PIX')+tlv('01',chave));
+  const nomeLimpo=nome.normalize('NFD').replace(/[\u0300-\u036f]/g,'').substring(0,25).toUpperCase();
+  const cidadeLimpa=cidade.normalize('NFD').replace(/[\u0300-\u036f]/g,'').substring(0,15).toUpperCase();
+  const valorStr=parseFloat(valor).toFixed(2);
+  let payload=tlv('00','01')+mai+tlv('52','0000')+tlv('53','986')+tlv('54',valorStr)+tlv('58','BR')+tlv('59',nomeLimpo)+tlv('60',cidadeLimpa)+tlv('62',tlv('05',txid.substring(0,25)))+'6304';
+  function crc16(str){let crc=0xFFFF;for(let i=0;i<str.length;i++){crc^=str.charCodeAt(i)<<8;for(let j=0;j<8;j++)crc=(crc&0x8000)?(crc<<1)^0x1021:crc<<1,crc&=0xFFFF}return crc.toString(16).toUpperCase().padStart(4,'0')}
+  return payload+crc16(payload);
+}
+
+function abrirPagamento(){
+  nomeComprador=document.getElementById('nome').value.trim();
+  gmailComprador=document.getElementById('gmail').value.trim().toLowerCase();
+  telComprador=document.getElementById('telefone').value.trim();
+  const erroEl=document.getElementById('erro');
+  erroEl.innerHTML='';
+  if(!nomeComprador){erroEl.innerHTML='⚠️ Informe seu nome completo.';return}
+  if(!validarEmail(gmailComprador)){erroEl.innerHTML='⚠️ Informe um Gmail válido.';return}
+  if(!validarTel(telComprador)){erroEl.innerHTML='⚠️ Informe um telefone válido.';return}
+  document.getElementById('modal-comprador').textContent=`${nomeComprador} — ${VALOR_DISPLAY}`;
+  if(!qrGerado){
+    const txid='KINGFF'+Date.now().toString().slice(-10);
+    const payload=gerarPixPayload(PIX_CHAVE,PIX_NOME,PIX_CIDADE,VALOR,txid);
+    document.getElementById('pixChave').textContent=payload;
+    const qrEl=document.getElementById('qrcode');
+    qrEl.innerHTML='';
+    new QRCode(qrEl,{text:payload,width:200,height:200,colorDark:'#000000',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M});
+    qrGerado=true;
+  }
+  document.getElementById('modalPagamento').classList.add('active');
+  document.body.style.overflow='hidden';
+  iniciarTimer();
+}
+
+function iniciarTimer(){
+  if(timerInterval)clearInterval(timerInterval);
+  tempoRestante=30*60;atualizarTimer();
+  timerInterval=setInterval(()=>{
+    tempoRestante--;atualizarTimer();
+    if(tempoRestante<=0){clearInterval(timerInterval);document.getElementById('countdown').textContent='EXPIRADO'}
+  },1000);
+}
+function atualizarTimer(){
+  document.getElementById('countdown').textContent=`${String(Math.floor(tempoRestante/60)).padStart(2,'0')}:${String(tempoRestante%60).padStart(2,'0')}`;
+}
+
+function copiarChave(){
+  const chave=document.getElementById('pixChave').textContent;
+  const btn=document.getElementById('btnCopy');
+  navigator.clipboard.writeText(chave).catch(()=>{const ta=document.createElement('textarea');ta.value=chave;document.body.appendChild(ta);ta.select();document.execCommand('copy');document.body.removeChild(ta)});
+  btn.textContent='✅ Copiado!';btn.classList.add('copied');
+  setTimeout(()=>{btn.textContent='📋 Copiar Chave Pix';btn.classList.remove('copied')},2500);
+}
+
+async function verificarPagamento(){
+  document.getElementById('loadingOverlay').classList.add('active');
+  try{
+    const db=window._db;
+    const ref=await window._addDoc(window._collection(db,'pedidos'),{
+      nome:nomeComprador,gmail:gmailComprador,telefone:telComprador,
+      produto:'Auxílio de Mira - Gerador FALL90HZ',valor:VALOR_DISPLAY,
+      status:'AGUARDANDO',criadoEm:window._serverTimestamp()
+    });
+    document.getElementById('loadingOverlay').classList.remove('active');
+    document.getElementById('modalPagamento').classList.remove('active');
+    document.getElementById('modalAguardo').classList.add('active');
+    // Fica ouvindo em tempo real
+    const unsubscribe=window._onSnapshot(window._doc(db,'pedidos',ref.id),(snap)=>{
+      const data=snap.data();
+      if(data&&data.status==='CONFIRMADO'){
+        unsubscribe();clearInterval(timerInterval);
+        document.getElementById('modalAguardo').classList.remove('active');
+        document.getElementById('emailConfirmado').textContent=gmailComprador;
+        document.getElementById('modalSucesso').classList.add('active');
+      }
+      if(data&&data.status==='CANCELADO'){
+        unsubscribe();
+        document.getElementById('modalAguardo').classList.remove('active');
+        document.body.style.overflow='';
+        alert('Pagamento não confirmado. Entre em contato pelo WhatsApp.');
+      }
+    });
+  }catch(e){
+    document.getElementById('loadingOverlay').classList.remove('active');
+    alert('Erro ao conectar. Verifique as configurações do Firebase.');
+    console.error(e);
+  }
+}
+
+function fecharModal(){
+  document.getElementById('modalPagamento').classList.remove('active');
+  document.body.style.overflow='';clearInterval(timerInterval);
+}
+</script>
+</body>
+</html>
